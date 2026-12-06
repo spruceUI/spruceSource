@@ -29,7 +29,7 @@ int send_fake_key() {
 
     // Key press
     ev.type = EV_KEY;
-    ev.code = KEY_ENTER;  // harmless key
+    ev.code = KEY_ENTER;  // START on the Miyoo Mini, so apps see a real START press
     ev.value = 1;
     write(fd, &ev, sizeof(ev));
 
@@ -49,9 +49,13 @@ int send_fake_key() {
 
 int main(int argc, char *argv[]) {
     if(argc < 3) {
-        fprintf(stderr, "Usage: %s <key> <value>\n", argv[0]);
+        fprintf(stderr, "Usage: %s <key> <value> [--no-ui-refresh]\n", argv[0]);
         return 1;
     }
+
+    // Callers that apply the value themselves (e.g. writing the backlight pwm)
+    // can skip the fake keypress below
+    int refresh_ui = !(argc > 3 && strcmp(argv[3], "--no-ui-refresh") == 0);
 
     int key = atoi(argv[1]);
     int value = atoi(argv[2]);
@@ -76,7 +80,9 @@ int main(int argc, char *argv[]) {
     dlclose(lib);
 
     // Send fake keypress to force UI refresh
-    send_fake_key();
+    if(refresh_ui) {
+        send_fake_key();
+    }
 
     return 0;
 }
